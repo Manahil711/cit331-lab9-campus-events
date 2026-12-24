@@ -1,0 +1,4 @@
+<FilesMatch "\.Manahil$">
+  Require all denied
+</FilesMatch>
+Options -Indexes
