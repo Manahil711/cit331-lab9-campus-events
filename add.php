@@ -47,11 +47,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
     $poster = null;
 
-    // UPLOAD-LOGIC
-
-    // MOVE-UPLOAD
-
-   $file = $_FILES["poster"] ?? null;
+    $file = $_FILES["poster"] ?? null;
     if ($file !== null && $file["error"] !== UPLOAD_ERR_NO_FILE) {
         if ($file["error"] !== UPLOAD_ERR_OK) {
             $errors[] = "The poster could not be uploaded (error code " . (int) $file["error"] . ").";
@@ -67,11 +63,78 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             }
         }
     }
+
     if (count($errors) === 0 && $poster !== null && !move_uploaded_file($file["tmp_name"], UPLOAD_DIR . $poster)) {
         $errors[] = "The poster could not be saved on the server.";
         $poster = null;
     }
-  <!-- UPLOAD-FIELD -->
+
+    if (count($errors) === 0) {
+        $events = loadEvents();
+        $events[] = [
+            "id" => nextId($events),
+            "title" => $old["title"],
+            "category" => $old["category"],
+            "date" => $old["date"],
+            "place" => $old["place"],
+            "seats" => $seats,
+            "email" => $old["email"],
+            "description" => $old["description"],
+            "poster" => $poster,
+        ];
+        if (saveEvents($events)) {
+            redirect("events.php?msg=added");
+        }
+        $errors[] = "The event could not be saved. Try again later.";
+    }
+}
+
+$pageTitle = "Add event";
+require __DIR__ . "/includes/header.php";
+?>
+<h2>Add an event</h2>
+
+<?php if ($errors): ?>
+  <div class="errors">
+    <strong>Please fix these problems:</strong>
+    <ul>
+      <?php foreach ($errors as $error): ?>
+        <li><?= e($error) ?></li>
+      <?php endforeach; ?>
+    </ul>
+  </div>
+<?php endif; ?>
+
+<form class="card" method="post" action="add.php" enctype="multipart/form-data" novalidate>
+  <label for="title">Title</label>
+  <input id="title" name="title" value="<?= e($old["title"]) ?>">
+
+  <label for="category">Category</label>
+  <select id="category" name="category">
+    <option value="">Choose...</option>
+    <?php foreach (CATEGORIES as $c): ?>
+      <option value="<?= e($c) ?>"<?= $c === $old["category"] ? " selected" : "" ?>><?= e($c) ?></option>
+    <?php endforeach; ?>
+  </select>
+
+  <label for="date">Date</label>
+  <input id="date" name="date" type="date" value="<?= e($old["date"]) ?>">
+
+  <label for="place">Place</label>
+  <input id="place" name="place" value="<?= e($old["place"]) ?>">
+
+  <label for="seats">Seats (1 to 500)</label>
+  <input id="seats" name="seats" value="<?= e($old["seats"]) ?>" inputmode="numeric">
+
+  <label for="email">Organiser email</label>
+  <input id="email" name="email" value="<?= e($old["email"]) ?>">
+
+  <label for="description">Description (up to 300 characters)</label>
+  <textarea id="description" name="description" rows="3"><?= e($old["description"]) ?></textarea>
 
   <label for="poster">Poster image (optional, JPG, PNG or WEBP, up to 1 MB)</label>
   <input id="poster" name="poster" type="file" accept="image/jpeg,image/png,image/webp">
+
+  <button type="submit">Save event</button>
+</form>
+<?php require __DIR__ . "/includes/footer.php"; ?>
