@@ -72,3 +72,16 @@
    It prevents the server from executing any uploaded PHP/script files and disables directory listing (Options -Indexes).
 4. Which PHP settings limit upload size? (Search upload_max_filesize in php.ini.)
    upload_max_filesize and post_max_size.
+   ## Task 7: attack table
+| # | What I did | What happened | Code that stopped it |
+| --- | --- | --- | --- |
+| 1 | Added event with title `<img src=x onerror=alert(1)>` | Shown as literal text, no alert | `e()` (`htmlspecialchars`) in `includes/functions.php` |
+| 2 | Opened `events.php?q=<script>alert(1)</script>` | Shown as text in the search box | `e($q)` in `events.php` |
+| 3 | Opened `delete.php` directly in address bar | 405 Method Not Allowed, no data changed | `$_SERVER["REQUEST_METHOD"] !== "POST"` in `delete.php` |
+| 4 | Sent POST to `delete.php` with `id=abc` | Redirected with "That event does not exist." | `filter_var(..., FILTER_VALIDATE_INT)` in `delete.php` |
+| 5 | Uploaded a 2 MB image | Rejected with size error, nothing saved | `$file["size"] > 1_000_000` in `add.php` |
+| 6 | Uploaded a text file renamed to `.png` | Rejected with real image error, nothing saved | `finfo(FILEINFO_MIME_TYPE)` and `getimagesize()` in `add.php` |
+| 7 | Opened `data/events.json` and `uploads/` | 403 Forbidden and directory listing disabled (on Apache) | `.htaccess` (`Require all denied`, `Options -Indexes`) |
+| 8 | Opened `api/events.php?id=1%20OR%201=1` | 404 JSON error (`Event not found`) | `filter_var($_GET["id"], FILTER_VALIDATE_INT)` in `api/events.php` |
+
+Something I would still improve: Add CSRF tokens to forms, implement user login/authentication with password hashing for add/delete pages, and move data from JSON to a real MySQL database.
