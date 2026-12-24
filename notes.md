@@ -56,3 +56,19 @@
    To strip any directory path characters (like ../) and prevent path traversal attacks so only a file inside uploads/ can be deleted.
 4. What does fputcsv do for a value that contains a comma?
    It automatically wraps the value in double quotes so the comma is treated as part of the text, not a column separator.
+   ## Task 6: upload
+| Test | Result |
+| --- | --- |
+| Normal PNG | Uploaded with random name and thumbnail shown |
+| File over 1 MB | Rejected: "The poster must be smaller than 1 MB." |
+| fake.jpg (really text) | Rejected: "The poster must be a real JPG, PNG or WEBP image." |
+| shell.png (really PHP) | Rejected: "The poster must be a real JPG, PNG or WEBP image." |
+
+1. Why is the real type checked with finfo and not with the file name or the browser's type?
+   Because a user can easily rename any malicious file (e.g., .php to .jpg) or fake the browser's Content-Type header. finfo inspects the actual file content on the server.
+2. Why does the file get a random name?
+   To prevent overwriting existing files and block path traversal tricks or dangerous filenames provided by users.
+3. What does .htaccess in uploads protect against?
+   It prevents the server from executing any uploaded PHP/script files and disables directory listing (Options -Indexes).
+4. Which PHP settings limit upload size? (Search upload_max_filesize in php.ini.)
+   upload_max_filesize and post_max_size.
